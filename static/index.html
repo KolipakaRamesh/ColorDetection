@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionAI - Color Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .tab-btn.active {
+            background: #FFD700;
+            color: #333;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .video-box {
+            position: relative;
+            width: 100%;
+            background: #f0f0f0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        video,
+        #uploaded-image {
+            width: 100%;
+            display: block;
+            border-radius: 12px;
+        }
+
+        .video-box canvas {
+            display: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .upload-zone {
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-zone:hover {
+            border-color: #667eea;
+            background: #f8f8ff;
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+        }
+
+        .sidebar h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .color-preview {
+            width: 100%;
+            height: 180px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 0.9rem;
+            border: 2px solid #e0e0e0;
+        }
+
+        .color-info {
+            background: #f8f8f8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .color-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .color-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .value {
+            font-family: 'Courier New', monospace;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .palette-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f8f8;
+            border-radius: 8px;
+        }
+
+        .palette-controls label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .palette-controls input[type="range"] {
+            flex: 1;
+        }
+
+        .palette-controls span {
+            font-weight: 700;
+            color: #667eea;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .palette-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px;
+            background: #f8f8f8;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .palette-item:hover {
+            background: #e8e8f8;
+            transform: translateX(5px);
+        }
+
+        .palette-swatch {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .palette-details h4 {
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .palette-details p {
+            font-size: 0.85rem;
+            color: #666;
+            margin: 2px 0;
+        }
+
+        .percentage {
+            background: #667eea;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .hint {
+            text-align: center;
+            color: #999;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        @media (max-width: 968px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .clickable {
+            cursor: crosshair;
+        }
+
+        .status-msg {
+            text-align: center;
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            margin: 10px 0;
+            color: #1976d2;
+            font-weight: 600;
+        }
+
+        .error-msg {
+            background: #ffebee;
+            color: #c62828;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 VisionAI Color Detection</h1>
+            <p>Detect and analyze colors from webcam or images</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('webcam')">📷 Webcam</button>
+            <button class="tab-btn" onclick="switchTab('upload')">📤 Upload Image</button>
+            <button class="tab-btn" onclick="switchTab('palette')">🎨 Color Palette</button>
+        </div>
+
+        <div class="content">
+            <div>
+                <!-- Webcam Tab -->
+                <div id="webcam-tab" class="tab-content active">
+                    <div class="video-box">
+                        <video id="webcam" autoplay playsinline></video>
+                        <canvas id="webcam-canvas"></canvas>
+                    </div>
+                    <div id="webcam-status" class="hint">Click "Start Camera" to begin</div>
+                    <div class="controls">
+                        <button id="start-btn" class="btn btn-primary" onclick="startCamera()">Start Camera</button>
+                        <button id="stop-btn" class="btn btn-secondary" onclick="stopCamera()"
+                            style="display:none;">Stop Camera</button>
+                    </div>
+                </div>
+
+                <!-- Upload Tab -->
+                <div id="upload-tab" class="tab-content">
+                    <div id="upload-zone" class="upload-zone" onclick="document.getElementById('file-input').click()">
+                        <h3>📁 Click to Upload Image</h3>
+                        <p>or drag and drop here</p>
+                        <p style="color:#999; font-size:0.9rem;">Supports PNG, JPG, JPEG</p>
+                        <input type="file" id="file-input" accept="image/*" onchange="handleFileUpload(event)">
+                    </div>
+                    <div id="image-preview" style="display:none;">
+                        <img id="uploaded-image" alt="Uploaded">
+                        <canvas id="upload-canvas" style="display:none;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Palette Tab -->
+                <div id="palette-tab" class="tab-content">
+                    <div class="palette-controls">
+                        <label>Colors:</label>
+                        <input type="range" id="color-count" min="3" max="10" value="5"
+                            oninput="updateColorCount(this.value); extractPalette();">
+                        <span id="color-count-display">5</span>
+                    </div>
+                    <div id="palette-display">
+                        <div class="hint">Upload an image to extract color palette</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <h2>Color Information</h2>
+                <div id="color-display" class="color-preview">Click on image to detect</div>
+                <div id="color-details">
+                    <div class="hint">No color detected yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let webcamStream = null;
+        let currentImage = null;
+
+        function switchTab(tab) {
+            // Update buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Update content
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(tab + '-tab').classList.add('active');
+
+            // Extract palette if switching to palette tab and image exists
+            if (tab === 'palette' && currentImage) {
+                extractPalette();
+            }
+        }
+
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+                webcamStream = stream;
+                const video = document.getElementById('webcam');
+                video.srcObject = stream;
+
+                document.getElementById('start-btn').style.display = 'none';
+                document.getElementById('stop-btn').style.display = 'inline-block';
+                document.getElementById('webcam-status').innerHTML = '<div class="status-msg">✅ Camera active - Click anywhere on video to detect color</div>';
+
+                video.classList.add('clickable');
+                video.onclick = (e) => detectColorFromVideo(e);
+            } catch (error) {
+                document.getElementById('webcam-status').innerHTML = '<div class="status-msg error-msg">❌ Camera access denied. Please allow camera permission.</div>';
+                console.error('Camera error:', error);
+            }
+        }
+
+        function stopCamera() {
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+                document.getElementById('webcam').srcObject = null;
+                document.getElementById('start-btn').style.display = 'inline-block';
+                document.getElementById('stop-btn').style.display = 'none';
+                document.getElementById('webcam-status').className = 'hint';
+                document.getElementById('webcam-status').textContent = 'Camera stopped';
+            }
+        }
+
+        function detectColorFromVideo(e) {
+            const video = document.getElementById('webcam');
+            const canvas = document.getElementById('webcam-canvas');
+            const rect = video.getBoundingClientRect();
+
+            const x = Math.floor((e.clientX - rect.left) * (video.videoWidth / rect.width));
+            const y = Math.floor((e.clientY - rect.top) * (video.videoHeight / rect.height));
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+
+            const imageData = canvas.toDataURL('image/jpeg');
+            sendColorDetectionRequest(imageData, x, y);
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    currentImage = event.target.result;
+                    const img = document.getElementById('uploaded-image');
+                    img.src = currentImage;
+                    img.onload = () => {
+                        document.getElementById('upload-zone').style.display = 'none';
+                        document.getElementById('image-preview').style.display = 'block';
+                        img.classList.add('clickable');
+                        img.onclick = (e) => detectColorFromImage(e);
+
+                        // Auto-analyze
+                        analyzeImage(currentImage);
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function detectColorFromImage(e) {
+            const img = document.getElementById('uploaded-image');
+            const rect = img.getBoundingClientRect();
+
+            const x = Math.floor((e.clientX - rect.left) * (img.naturalWidth / rect.width));
+            const y = Math.floor((e.clientY - rect.top) * (img.naturalHeight / rect.height));
+
+            sendColorDetectionRequest(currentImage, x, y);
+        }
+
+        async function sendColorDetectionRequest(imageData, x, y) {
+            try {
+                const response = await fetch('http://localhost:5000/api/detect-color', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageData, x: x, y: y })
+                });
+
+                const color = await response.json();
+                displayColorInfo(color);
+            } catch (error) {
+                console.error('Color detection error:', error);
+                document.getElementById('color-details').innerHTML = '<div class="hint error-msg">Failed to detect color</div>';
+            }
+        }
+
+        function displayColorInfo(color) {
+            document.getElementById('color-display').style.backgroundColor = color.hex;
+            document.getElementById('color-display').textContent = '';
+
+            document.getElementById('color-details').innerHTML = `
+                <div class="color-info">
+                    <div class="color-info-row">
+                        <span class="label">Name:</span>
+                        <span class="value">${color.name}</span>
+                    </div>
+                    <div class="color-info-row">
+                        <span class="label">HEX:</span>
+                        <span class="value">${color.hex}</span>
+                    </div>
+                    <div class="color-info-row">
+                        <span class="label">RGB:</span>
+                        <span class="value">${color.rgb[0]}, ${color.rgb[1]}, ${color.rgb[2]}</span>
+                    </div>
+                    <div class="color-info-row">
+                        <span class="label">Red:</span>
+                        <span class="value">${color.rgb[0]}</span>
+                    </div>
+                    <div class="color-info-row">
+                        <span class="label">Green:</span>
+                        <span class="value">${color.rgb[1]}</span>
+                    </div>
+                    <div class="color-info-row">
+                        <span class="label">Blue:</span>
+                        <span class="value">${color.rgb[2]}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateColorCount(value) {
+            document.getElementById('color-count-display').textContent = value;
+        }
+
+        async function extractPalette() {
+            if (!currentImage) return;
+
+            const numColors = document.getElementById('color-count').value;
+
+            try {
+                const response = await fetch('http://localhost:5000/api/extract-palette', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: currentImage, numColors: parseInt(numColors) })
+                });
+
+                const data = await response.json();
+                displayPalette(data.palette);
+            } catch (error) {
+                console.error('Palette extraction error:', error);
+                document.getElementById('palette-display').innerHTML = '<div class="hint error-msg">Failed to extract palette</div>';
+            }
+        }
+
+        function displayPalette(palette) {
+            let html = '';
+            palette.forEach(color => {
+                html += `
+                    <div class="palette-item" onclick='displayColorInfo(${JSON.stringify(color)})'>
+                        <div class="palette-swatch" style="background-color: ${color.hex}"></div>
+                        <div class="palette-details">
+                            <h4>${color.name}</h4>
+                            <p>HEX: ${color.hex}</p>
+                            <p>RGB: ${color.rgb[0]}, ${color.rgb[1]}, ${color.rgb[2]}</p>
+                            <span class="percentage">${color.percentage.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('palette-display').innerHTML = html;
+        }
+
+        async function analyzeImage(imageData) {
+            try {
+                const response = await fetch('http://localhost:5000/api/analyze-image', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: imageData })
+                });
+
+                const data = await response.json();
+                // Automatically switch to palette tab to show results
+                document.querySelectorAll('.tab-btn')[2].click();
+            } catch (error) {
+                console.error('Image analysis error:', error);
+            }
+        }
+
+        console.log('VisionAI: Application loaded successfully ✅');
+    </script>
+</body>
+
+</html>
